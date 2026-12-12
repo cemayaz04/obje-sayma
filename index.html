@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obje Sayma ve Hata Tespiti (Senaryo B)</title>
+  <style>
+    /* ==========================================================================
+       TEMEL TASARIM DEĞİŞKENLERİ (MODERN MÜHENDİSLİK PANELİ)
+       ========================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --ok-border: #86efac;
+
+      --nok-bg: #ffe4e6;
+      --nok-text: #9f1239;
+      --nok-border: #fda4af;
+
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-border: #fcd34d;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--slate-900);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       ÜST BAŞLIK
+       ========================================================================== */
+    .app-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: #ffffff;
+      padding: 20px 24px;
+      border-bottom: 3px solid var(--primary);
+      box-shadow: var(--shadow-md);
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-inner h1 {
+      font-size: 1.38rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-inner p {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .header-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       ANA DÜZEN VE KARTLAR
+       ========================================================================== */
+    .container {
+      max-width: 1320px;
+      margin: 22px auto 48px;
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 20px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-header h2 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--slate-800);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    /* ==========================================================================
+       BÖLÜM 1: ANA KONTROL PANELİ (SADE VE HIZLI)
+       ========================================================================== */
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: 26px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .drop-zone-icon {
+      font-size: 1.9rem;
+      margin-bottom: 6px;
+    }
+
+    .drop-zone-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+
+    .drop-zone-sub {
+      font-size: 0.8rem;
+      color: var(--slate-500);
+      margin-top: 4px;
+    }
+
+    .file-meta-bar {
+      margin-top: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .file-meta-name {
+      font-weight: 600;
+      color: var(--slate-800);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-meta-res {
+      font-family: var(--font-mono);
+      color: var(--slate-500);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .inputs-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--slate-700);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-family: var(--font-sans);
+      color: var(--slate-900);
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      padding-right: 42px;
+      font-family: var(--font-mono);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 5px 7px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--slate-600);
+    }
+
+    .eye-btn:hover {
+      background: var(--bg-page);
+      color: var(--slate-900);
+    }
+
+    .helper-note {
+      font-size: 0.76rem;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    /* Aksiyon Butonları */
+    .action-row {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--slate-800);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--slate-500);
+    }
+
+    .btn-danger-outline {
+      background: #ffffff;
+      color: var(--nok-text);
+      border-color: var(--nok-border);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--nok-bg);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .status-text {
+      margin-left: auto;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--slate-600);
+    }
+
+    /* Kapalı İnce Ayarlar Akordeonu */
+    details.fine-tune {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+    }
+
+    details.fine-tune summary {
+      padding: 11px 16px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--slate-700);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.fine-tune summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.fine-tune summary::after {
+      content: "▾";
+      font-size: 0.9rem;
+      color: var(--slate-500);
+      transition: transform 0.2s;
+    }
+
+    details.fine-tune[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .fine-tune-body {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .fine-tune-section-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .model-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .model-row select {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .fine-tune-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: end;
+    }
+
+    @media (max-width: 860px) {
+      .fine-tune-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    .checks-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding-top: 4px;
+    }
+
+    .fine-tune-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--slate-800);
+      cursor: pointer;
+    }
+
+    .fine-tune-check input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       BÖLÜM 2: SONUÇ VE KARŞILAŞTIRMA PANELİ
+       ========================================================================== */
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 540px) {
+      .kpi-grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-size: 1.95rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--slate-900);
+      line-height: 1.15;
+    }
+
+    .kpi-meta {
+      font-size: 0.79rem;
+      color: var(--slate-600);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .model-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-top: 2px;
+      width: fit-content;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      color: var(--slate-700);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .pill.nok {
+      background: var(--nok-bg);
+      border-color: var(--nok-border);
+      color: var(--nok-text);
+    }
+
+    .pill.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .gemini-banner {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      color: var(--slate-800);
+    }
+
+    .gemini-banner.is-error {
+      background: #fff1f2;
+      border-color: var(--nok-border);
+      border-left-color: #e11d48;
+      color: var(--nok-text);
+    }
+
+    .gemini-banner-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .gemini-banner-meta {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--slate-500);
+    }
+
+    /* ==========================================================================
+       BÖLÜM 3: 4 AŞAMALI GÖRÜNTÜ İŞLEME HATTI (2x2 GRID)
+       ========================================================================== */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .pipeline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-header {
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+
+    .stage-info {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--slate-600);
+    }
+
+    .canvas-wrap {
+      background: #0f172a;
+      min-height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .canvas-wrap canvas {
+      max-width: 100%;
+      max-height: 400px;
+      width: auto;
+      height: auto;
+      display: block;
+      border-radius: 4px;
+    }
+
+    .canvas-placeholder {
+      color: #94a3b8;
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* ==========================================================================
+       BÖLÜM 4: DOĞRULUK TABLOSU VE TEST GEÇMİŞİ
+       ========================================================================== */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-add-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .table-add-group .form-group {
+      width: 165px;
+    }
+
+    .table-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--slate-800);
+      color: #ffffff;
+    }
+
+    th, td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--bg-subtle);
+    }
+
+    tbody tr:hover {
+      background: var(--primary-soft);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--slate-500);
+      padding: 24px;
+      white-space: normal;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .summary-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .summary-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .summary-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--slate-500);
+      text-transform: uppercase;
+    }
+
+    .summary-val {
+      font-size: 1.12rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--slate-900);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .confirm-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .confirm-bar.active {
+      display: inline-flex;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 400px;
+      background: var(--slate-900);
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      font-size: 0.86rem;
+      font-weight: 500;
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.error {
+      background: #9f1239;
+    }
+
+    .toast.success {
+      background: #166534;
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--slate-500);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ÜST BAŞLIK -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>Obje Sayma ve Hata Tespiti (Senaryo B)</h1>
+        <p>Hibrit Sayım Sistemi · Klasik Görüntü İşleme (JavaScript) + Gemini API İkinci Görüş</p>
+      </div>
+      <div class="header-pill">Tam Otomatik · Tek HTML Dosyası</div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- BÖLÜM 1: ANA KONTROL PANELİ -->
+    <section class="card">
+      <div class="card-header">
+        <h2><span class="step-badge">1</span> Fotoğraf Yükleme ve Analiz</h2>
+      </div>
+      <div class="card-body">
+        <div class="control-grid">
+
+          <!-- Sol: Fotoğraf Yükleme -->
+          <div>
+            <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Fotoğraf yükle">
+              <div class="drop-zone-icon">📷</div>
+              <div class="drop-zone-title">Fotoğrafı sürükleyip bırakın veya tıklayın</div>
+              <div class="drop-zone-sub">JPG, PNG, WEBP · Kendi çektiğiniz test fotoğrafları</div>
+              <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+            </div>
+            <div class="file-meta-bar">
+              <span id="fileNameDisplay" class="file-meta-name">Henüz fotoğraf yüklenmedi</span>
+              <span id="fileResDisplay" class="file-meta-res">—</span>
+            </div>
+          </div>
+
+          <!-- Sağ: Temel Girdiler -->
+          <div class="inputs-stack">
+            <div class="form-group">
+              <label for="expectedCount">Beklenen Adet</label>
+              <input type="number" id="expectedCount" value="15" min="1" max="500" />
+            </div>
+
+            <div class="form-group">
+              <label for="apiKeyInput">Gemini API Anahtarı</label>
+              <div class="password-wrap">
+                <input
+                  type="password"
+                  id="apiKeyInput"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="API anahtarınızı buraya yapıştırın"
+                />
+                <button type="button" id="toggleEyeBtn" class="eye-btn" title="Göster / Gizle" aria-label="API anahtarını göster veya gizle">👁️</button>
+              </div>
+              <div class="helper-note">Anahtar yalnızca geçici bellek (RAM) üzerinde tutulur; tarayıcıya veya CSV'ye asla kaydedilmez.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Aksiyon Butonları -->
+        <div class="action-row">
+          <button type="button" id="btnAnalyzeBoth" class="btn btn-primary">Analiz Et (JS + Gemini)</button>
+          <button type="button" id="btnAnalyzeJs" class="btn btn-outline">Sadece JS ile Say</button>
+          <span id="statusText" class="status-text">Hazır · Fotoğraf yükleyin</span>
+        </div>
+
+        <!-- Kapalı İnce Ayarlar Akordeonu -->
+        <details class="fine-tune">
+          <summary>İnce Ayarlar (İsteğe Bağlı)</summary>
+          <div class="fine-tune-body">
+
+            <!-- Gemini Model Ayarı -->
+            <div>
+              <div class="fine-tune-section-title">Gemini API Model Seçimi</div>
+              <div class="model-row">
+                <select id="modelSelect" aria-label="Gemini Modeli">
+                  <option value="auto" selected>Otomatik (Çalışan En İyi Modeli Bul)</option>
+                  <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  <option value="gemini-flash-latest">gemini-flash-latest</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                </select>
+                <button type="button" id="btnRefreshModels" class="btn btn-outline btn-sm">Modelleri Yenile</button>
+              </div>
+              <div id="modelDiscoverHint" class="helper-note">Otomatik modda anahtarınızın erişebildiği en güncel çalışan model otomatik seçilir.</div>
+            </div>
+
+            <!-- Görüntü İşleme Ayarları -->
+            <div>
+              <div class="fine-tune-section-title">Klasik Görüntü İşleme Ayarları (JS)</div>
+              <div class="fine-tune-grid">
+                <div class="form-group">
+                  <label for="contrastMode">Zemin / Nesne Kontrastı</label>
+                  <select id="contrastMode">
+                    <option value="bright_on_dark" selected>Koyu zeminde açık nesne (Örn: Makarna)</option>
+                    <option value="dark_on_bright">Açık zeminde koyu nesne</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="sensitivitySlider">
+                    <span>Eşik Hassasiyeti</span>
+                    <span id="sensitivityVal" class="mono">+8</span>
+                  </label>
+                  <input type="range" id="sensitivitySlider" min="-25" max="25" value="8" step="1" />
+                  <div class="slider-ends">
+                    <span>Daha Hassas (-25)</span>
+                    <span>Daha Seçici (+25)</span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="toleranceSelect">Kabul Toleransı</label>
+                  <select id="toleranceSelect">
+                    <option value="0" selected>±0 adet (Tam Eşleşme)</option>
+                    <option value="1">±1 adet</option>
+                    <option value="2">±2 adet</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="checks-row" style="margin-top: 12px;">
+                <label class="fine-tune-check">
+                  <input type="checkbox" id="holeFillCheck" checked />
+                  <span>Dik/delikli parçaların içini doldur (Delik Doldurma / Hole Filling)</span>
+                </label>
+                <label class="fine-tune-check">
+                  <input type="checkbox" id="watershedCheck" checked />
+                  <span>Birbirine temas eden parçaları ayır (Mesafe Dönüşümü / Watershed)</span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 2: SONUÇ VE KARŞILAŞTIRMA PANELİ -->
+    <section class="card">
+      <div class="card-header">
+        <h2><span class="step-badge">2</span> Sonuç ve Karşılaştırma Paneli</h2>
+      </div>
+      <div class="card-body">
+        <div class="kpi-grid-4">
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Beklenen Adet</span>
+            </div>
+            <div id="kpiExpectedVal" class="kpi-val">15</div>
+            <div class="kpi-meta">
+              <span id="kpiToleranceText">Tolerans: ±0</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Klasik JS Sayımı</span>
+              <span id="kpiJsBadge" class="pill">—</span>
+            </div>
+            <div id="kpiJsVal" class="kpi-val">—</div>
+            <div class="kpi-meta">
+              <span id="kpiJsDiff">Fark: —</span>
+              <span id="kpiJsTime">Süre: —</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Gemini API Sayımı</span>
+              <span id="kpiGemBadge" class="pill">Bekleniyor</span>
+            </div>
+            <div id="kpiGemVal" class="kpi-val">—</div>
+            <div id="kpiGemModelTag" class="model-tag" style="display:none;">—</div>
+            <div class="kpi-meta">
+              <span id="kpiGemDiff">Fark: —</span>
+              <span id="kpiGemMeta">Güven: — · Süre: —</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">İki Yöntem Karşılaştırması</span>
+              <span id="kpiCmpBadge" class="pill">—</span>
+            </div>
+            <div id="kpiCmpVal" class="kpi-val">—</div>
+            <div class="kpi-meta">
+              <span>Mutlak Fark |JS − Gemini|</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Gemini API Gözlem Notu -->
+        <div id="geminiBanner" class="gemini-banner">
+          <div class="gemini-banner-head">
+            <span>Gemini API Gözlem Notu</span>
+            <span id="geminiBannerMeta" class="gemini-banner-meta">—</span>
+          </div>
+          <div id="geminiBannerText">Henüz Gemini API çağrısı yapılmadı. API anahtarınızı girip "Analiz Et (JS + Gemini)" butonuna basabilirsiniz.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 3: 4 AŞAMALI KLASİK GÖRÜNTÜ İŞLEME HATTI -->
+    <section class="card">
+      <div class="card-header">
+        <h2><span class="step-badge">3</span> Klasik Görüntü İşleme Adımları (Görsel Doğrulama)</h2>
+        <span id="workSizeInfo" class="stage-info">Çalışma Boyutu: —</span>
+      </div>
+      <div class="card-body">
+        <div class="pipeline-grid">
+
+          <div class="stage-card">
+            <div class="stage-header">
+              <span class="stage-title">1. Orijinal Görüntü</span>
+              <span class="stage-info">Ölçeklenmiş Girdi</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvasOriginal" style="display:none;"></canvas>
+              <div id="phOriginal" class="canvas-placeholder">Fotoğraf yüklendiğinde burada görünecek</div>
+            </div>
+          </div>
+
+          <div class="stage-card">
+            <div class="stage-header">
+              <span class="stage-title">2. Gri Tonlama</span>
+              <span class="stage-info">0.299R + 0.587G + 0.114B</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvasGray" style="display:none;"></canvas>
+              <div id="phGray" class="canvas-placeholder">Gri tonlama çıktısı</div>
+            </div>
+          </div>
+
+          <div class="stage-card">
+            <div class="stage-header">
+              <span class="stage-title">3. Eşikleme ve Morfolojik İyileştirme</span>
+              <span id="stageBinaryBadge" class="pill">Eşik T = —</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvasBinary" style="display:none;"></canvas>
+              <div id="phBinary" class="canvas-placeholder">Delik doldurma uygulanmış ikili (Siyah-Beyaz) maske</div>
+            </div>
+          </div>
+
+          <div class="stage-card">
+            <div class="stage-header">
+              <span class="stage-title">4. Bağlantılı Bileşen Analizi ve Sayım</span>
+              <span id="stageCompInfo" class="stage-info">Tespit: —</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvasComponents" style="display:none;"></canvas>
+              <div id="phComponents" class="canvas-placeholder">Sınırlayıcı kutular ve numaralandırılmış nesneler</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 4: DOĞRULUK TABLOSU VE TEST GEÇMİŞİ -->
+    <section class="card">
+      <div class="card-header">
+        <h2><span class="step-badge">4</span> Doğruluk Tablosu ve Test Geçmişi (En Az 10 Fotoğraf)</h2>
+        <span style="font-size: 0.8rem; color: var(--slate-500);">Yalnızca tablo kayıtları tarayıcıda saklanır (API anahtarı saklanmaz).</span>
+      </div>
+      <div class="card-body">
+
+        <div class="table-toolbar">
+          <div class="table-add-group">
+            <div class="form-group">
+              <label for="trueCountInput">Gerçek Adet (Tablo için)</label>
+              <input type="number" id="trueCountInput" value="15" min="0" max="500" />
+            </div>
+            <button type="button" id="btnAddRecord" class="btn btn-primary">+ Bu Testi Tabloya Ekle</button>
+          </div>
+
+          <div class="table-actions">
+            <button type="button" id="btnExportCsv" class="btn btn-outline btn-sm">CSV İndir</button>
+            <button type="button" id="btnCopyTable" class="btn btn-outline btn-sm">Tabloyu Kopyala (Rapor)</button>
+            <button type="button" id="btnClearAsk" class="btn btn-danger-outline btn-sm">Temizle</button>
+            <div id="confirmBar" class="confirm-bar">
+              <span>Tüm satırlar silinsin mi?</span>
+              <button type="button" id="btnClearConfirm" class="btn btn-danger-outline btn-sm">Evet, Sil</button>
+              <button type="button" id="btnClearCancel" class="btn btn-outline btn-sm">Vazgeç</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Dosya Adı</th>
+                <th>Beklenen</th>
+                <th>Gerçek</th>
+                <th>JS Sayım</th>
+                <th>JS Karar</th>
+                <th>Gemini Sayım</th>
+                <th>Gemini Karar</th>
+                <th>|JS−AI|</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr class="empty-row">
+                <td colspan="10">Henüz kayıtlı test yok. Fotoğrafı analiz edip "+ Bu Testi Tabloya Ekle" butonuna tıklayın.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Özet Metrikler -->
+        <div class="summary-strip">
+          <div class="summary-item">
+            <div class="summary-label">Toplam Fotoğraf</div>
+            <div id="sumTotal" class="summary-val">0 / 10</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">JS Tam Doğruluk</div>
+            <div id="sumJsAcc" class="summary-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">JS Ort. Hata (MAE)</div>
+            <div id="sumJsMae" class="summary-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Gemini Tam Doğruluk</div>
+            <div id="sumGemAcc" class="summary-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Gemini Ort. Hata (MAE)</div>
+            <div id="sumGemMae" class="summary-val">—</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="app-footer">
+      Görüntü İşleme Uygulaması · Senaryo B (Obje Sayma) · Yerel JavaScript + Gemini API
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       UYGULAMA DURUMU VE SABİTLER
+       ========================================================================== */
+    const STORAGE_KEY = "senaryo_b_dogruluk_tablosu_v3";
+    const MAX_WORK_DIM = 860;
+    const MAX_API_DIM = 1024;
+
+    const FALLBACK_MODELS = [
+      "gemini-2.5-flash",
+      "gemini-3-flash-preview",
+      "gemini-2.0-flash",
+      "gemini-flash-latest",
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-pro"
+    ];
+
+    // Bellek içi model keşif önbelleği (sadece RAM'de tutulur, asla diske yazılmaz)
+    const discoveredModelsCache = new Map();
+
+    const state = {
+      imageLoaded: false,
+      loadedImage: null,
+      fileName: "",
+      origW: 0,
+      origH: 0,
+      workW: 0,
+      workH: 0,
+
+      jsCount: null,
+      jsTimeMs: null,
+      jsThreshold: null,
+      jsSplitClusters: 0,
+
+      geminiCount: null,
+      geminiConfidence: null,
+      geminiNote: null,
+      geminiTimeMs: null,
+      geminiModelUsed: null,
+      geminiSkipped: false,
+
+      records: []
+    };
+
+    /* ==========================================================================
+       DOM REFERANSLARI
+       ========================================================================== */
+    const el = {
+      dropZone: document.getElementById("dropZone"),
+      fileInput: document.getElementById("fileInput"),
+      fileNameDisplay: document.getElementById("fileNameDisplay"),
+      fileResDisplay: document.getElementById("fileResDisplay"),
+
+      expectedCount: document.getElementById("expectedCount"),
+      apiKeyInput: document.getElementById("apiKeyInput"),
+      toggleEyeBtn: document.getElementById("toggleEyeBtn"),
+
+      btnAnalyzeBoth: document.getElementById("btnAnalyzeBoth"),
+      btnAnalyzeJs: document.getElementById("btnAnalyzeJs"),
+      statusText: document.getElementById("statusText"),
+
+      modelSelect: document.getElementById("modelSelect"),
+      btnRefreshModels: document.getElementById("btnRefreshModels"),
+      modelDiscoverHint: document.getElementById("modelDiscoverHint"),
+
+      contrastMode: document.getElementById("contrastMode"),
+      sensitivitySlider: document.getElementById("sensitivitySlider"),
+      sensitivityVal: document.getElementById("sensitivityVal"),
+      toleranceSelect: document.getElementById("toleranceSelect"),
+      holeFillCheck: document.getElementById("holeFillCheck"),
+      watershedCheck: document.getElementById("watershedCheck"),
+
+      kpiExpectedVal: document.getElementById("kpiExpectedVal"),
+      kpiToleranceText: document.getElementById("kpiToleranceText"),
+      kpiJsVal: document.getElementById("kpiJsVal"),
+      kpiJsBadge: document.getElementById("kpiJsBadge"),
+      kpiJsDiff: document.getElementById("kpiJsDiff"),
+      kpiJsTime: document.getElementById("kpiJsTime"),
+      kpiGemVal: document.getElementById("kpiGemVal"),
+      kpiGemBadge: document.getElementById("kpiGemBadge"),
+      kpiGemModelTag: document.getElementById("kpiGemModelTag"),
+      kpiGemDiff: document.getElementById("kpiGemDiff"),
+      kpiGemMeta: document.getElementById("kpiGemMeta"),
+      kpiCmpVal: document.getElementById("kpiCmpVal"),
+      kpiCmpBadge: document.getElementById("kpiCmpBadge"),
+
+      geminiBanner: document.getElementById("geminiBanner"),
+      geminiBannerMeta: document.getElementById("geminiBannerMeta"),
+      geminiBannerText: document.getElementById("geminiBannerText"),
+
+      workSizeInfo: document.getElementById("workSizeInfo"),
+      canvasOriginal: document.getElementById("canvasOriginal"),
+      canvasGray: document.getElementById("canvasGray"),
+      canvasBinary: document.getElementById("canvasBinary"),
+      canvasComponents: document.getElementById("canvasComponents"),
+      phOriginal: document.getElementById("phOriginal"),
+      phGray: document.getElementById("phGray"),
+      phBinary: document.getElementById("phBinary"),
+      phComponents: document.getElementById("phComponents"),
+      stageBinaryBadge: document.getElementById("stageBinaryBadge"),
+      stageCompInfo: document.getElementById("stageCompInfo"),
+
+      trueCountInput: document.getElementById("trueCountInput"),
+      btnAddRecord: document.getElementById("btnAddRecord"),
+      btnExportCsv: document.getElementById("btnExportCsv"),
+      btnCopyTable: document.getElementById("btnCopyTable"),
+      btnClearAsk: document.getElementById("btnClearAsk"),
+      confirmBar: document.getElementById("confirmBar"),
+      btnClearConfirm: document.getElementById("btnClearConfirm"),
+      btnClearCancel: document.getElementById("btnClearCancel"),
+
+      sumTotal: document.getElementById("sumTotal"),
+      sumJsAcc: document.getElementById("sumJsAcc"),
+      sumJsMae: document.getElementById("sumJsMae"),
+      sumGemAcc: document.getElementById("sumGemAcc"),
+      sumGemMae: document.getElementById("sumGemMae"),
+      tableBody: document.getElementById("tableBody"),
+
+      toast: document.getElementById("toast")
+    };
+
+    /* ==========================================================================
+       YARDIMCI FONKSİYONLAR
+       ========================================================================== */
+    let toastTimer = null;
+    function showToast(msg, type = "info") {
+      el.toast.textContent = msg;
+      el.toast.className = "toast show" + (type === "error" ? " error" : type === "success" ? " success" : "");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 3400);
+    }
+
+    function getExpected() {
+      const n = parseInt(el.expectedCount.value, 10);
+      return Number.isFinite(n) && n >= 1 ? n : 15;
+    }
+
+    function getTolerance() {
+      const n = parseInt(el.toleranceSelect.value, 10);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+
+    function formatSignedDiff(val, ref) {
+      if (val === null || val === undefined || ref === null || ref === undefined) return "—";
+      const d = val - ref;
+      return d > 0 ? `+${d}` : String(d);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * Dosya adından gerçek adet tahmini (örn. "15_mak.jpeg" -> 15).
+     * Beklenen Adet alanını bozmaz, yalnızca tablodaki "Gerçek Adet" kutusunu doldurur.
+     */
+    function guessCountFromFilename(name) {
+      const lead = name.match(/^(\d{1,3})\b/);
+      if (lead) {
+        const n = parseInt(lead[1], 10);
+        if (n >= 1 && n <= 300) return n;
+      }
+      const explicit = name.match(/(?:adet|mak|count|sayi)[_\-\s]?(\d{1,3})/i);
+      if (explicit) {
+        const n = parseInt(explicit[1], 10);
+        if (n >= 1 && n <= 300) return n;
+      }
+      const anyNum = name.match(/(\d{1,3})/);
+      if (anyNum) {
+        const n = parseInt(anyNum[1], 10);
+        if (n >= 1 && n <= 300) return n;
+      }
+      return null;
+    }
+
+    /* ==========================================================================
+       FOTOĞRAF YÜKLEME
+       ========================================================================== */
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("Lütfen geçerli bir fotoğraf dosyası seçin (JPG, PNG, WEBP).", "error");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.imageLoaded = true;
+          state.loadedImage = img;
+          state.fileName = file.name;
+          state.origW = img.naturalWidth;
+          state.origH = img.naturalHeight;
+
+          // Önceki Gemini sonucunu sıfırla
+          state.geminiCount = null;
+          state.geminiConfidence = null;
+          state.geminiNote = null;
+          state.geminiTimeMs = null;
+          state.geminiModelUsed = null;
+          state.geminiSkipped = false;
+
+          el.fileNameDisplay.textContent = file.name;
+          el.fileResDisplay.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+
+          const guessed = guessCountFromFilename(file.name);
+          if (guessed !== null) {
+            el.trueCountInput.value = guessed;
+          }
+
+          el.geminiBanner.classList.remove("is-error");
+          el.geminiBannerMeta.textContent = "—";
+          el.geminiBannerText.textContent = "Yeni fotoğraf yüklendi. İkinci görüş için \"Analiz Et (JS + Gemini)\" butonuna tıklayın.";
+
+          runClassicalPipeline();
+          showToast(`"${file.name}" yüklendi ve klasik JS sayımı tamamlandı.`, "success");
+        };
+        img.onerror = () => showToast("Fotoğraf okunamadı.", "error");
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ==========================================================================
+       KLASİK GÖRÜNTÜ İŞLEME HATTI (PURE JAVASCRIPT)
+       1. Ölçekleme (max 860px)
+       2. Gri Tonlama (0.299R + 0.587G + 0.114B)
+       3. Yerel Işık Dengeleme (2D Float64 Integral Image)
+       4. Adaptif Otsu Eşikleme + Gürültü Tabanı + Hassasiyet Ayarı
+       5. 3x3 Tuz Gürültüsü Temizleme + Morfolojik Kapama (5x5 Elmas) + Delik Doldurma (BFS)
+       6. 8-Komşuluk Bağlantılı Bileşen Analizi + Sağlam Tek Parça Referans Alanı (p38)
+       7. Temaslı Nesne Ayrıştırma (Mesafe Dönüşümü + Çoklu Kaynak Watershed + Ana Eksen Yedeği)
+       ========================================================================== */
+    function runClassicalPipeline() {
+      if (!state.imageLoaded || !state.loadedImage) {
+        showToast("Önce bir fotoğraf yüklemelisiniz.", "error");
+        return;
+      }
+
+      const t0 = performance.now();
+
+      // 1. Orantılı ölçekleme (max 860px)
+      const scale = Math.min(1, MAX_WORK_DIM / Math.max(state.origW, state.origH));
+      const w = Math.max(1, Math.round(state.origW * scale));
+      const h = Math.max(1, Math.round(state.origH * scale));
+      state.workW = w;
+      state.workH = h;
+      el.workSizeInfo.textContent = `Çalışma Boyutu: ${w} × ${h} px`;
+
+      [
+        [el.canvasOriginal, el.phOriginal],
+        [el.canvasGray, el.phGray],
+        [el.canvasBinary, el.phBinary],
+        [el.canvasComponents, el.phComponents]
+      ].forEach(([cv, ph]) => {
+        cv.width = w;
+        cv.height = h;
+        cv.style.display = "block";
+        ph.style.display = "none";
+      });
+
+      // Canvas 1: Orijinal Görüntü
+      const ctxOrig = el.canvasOriginal.getContext("2d", { willReadFrequently: true });
+      ctxOrig.drawImage(state.loadedImage, 0, 0, w, h);
+      const rgba = ctxOrig.getImageData(0, 0, w, h).data;
+
+      // 2. Gri Tonlama (Canvas 2)
+      const total = w * h;
+      const gray = new Uint8Array(total);
+      const ctxGray = el.canvasGray.getContext("2d");
+      const grayImg = ctxGray.createImageData(w, h);
+      const gData = grayImg.data;
+
+      for (let i = 0, p = 0; i < total; i++, p += 4) {
+        const g = Math.round(0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]);
+        gray[i] = g;
+        gData[p] = g;
+        gData[p + 1] = g;
+        gData[p + 2] = g;
+        gData[p + 3] = 255;
+      }
+      ctxGray.putImageData(grayImg, 0, 0);
+
+      // 3. Yerel Işık Dengeleme (Integral Image)
+      const integral = buildIntegralImage(gray, w, h);
+      const R = Math.max(24, Math.round(Math.min(w, h) * 0.085));
+      const brightOnDark = el.contrastMode.value === "bright_on_dark";
+      const diff = new Uint8Array(total);
+      const stride = w + 1;
+
+      for (let y = 0; y < h; y++) {
+        const y1 = Math.max(0, y - R);
+        const y2 = Math.min(h - 1, y + R);
+        const r1 = y1 * stride;
+        const r2 = (y2 + 1) * stride;
+        const rowOff = y * w;
+
+        for (let x = 0; x < w; x++) {
+          const x1 = Math.max(0, x - R);
+          const x2 = Math.min(w - 1, x + R);
+
+          const sum =
+            integral[r2 + (x2 + 1)] -
+            integral[r1 + (x2 + 1)] -
+            integral[r2 + x1] +
+            integral[r1 + x1];
+
+          const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+          const localMean = sum / area;
+
+          const idx = rowOff + x;
+          const val = brightOnDark ? (gray[idx] - localMean) : (localMean - gray[idx]);
+          diff[idx] = val <= 0 ? 0 : (val >= 255 ? 255 : Math.round(val));
+        }
+      }
+
+      // 4. Adaptif Otsu Eşikleme + Gürültü Tabanı + Hassasiyet Kaydırıcısı
+      const otsuT = computeOtsuThreshold(diff);
+      const baseT = Math.max(16, Math.min(95, otsuT));
+      const parsedSens = parseInt(el.sensitivitySlider.value, 10);
+      const sensOffset = Number.isFinite(parsedSens) ? parsedSens : 8;
+      const T = Math.max(10, Math.min(120, baseT + sensOffset));
+
+      let bin = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        bin[i] = diff[i] >= T ? 1 : 0;
+      }
+
+      // 5a. 1-2px izole tuz gürültüsünü temizle (>= 2 adet 8-komşu şartı; ince halkaları eritmez)
+      bin = removeSaltSpecks(bin, w, h);
+
+      // 5b. Morfolojik Kapama (5x5 Elmas/Daire: Dilate r=2 -> Erode r=2)
+      // Dik duran makarnaların çeperindeki ufak gölge kopukluklarını kapatır
+      bin = morphDilateR2(bin, w, h);
+      bin = morphErodeR2(bin, w, h);
+
+      // 5c. Delik Doldurma (Border Flood-Fill BFS)
+      if (el.holeFillCheck.checked) {
+        bin = fillEnclosedHoles(bin, w, h);
+      }
+
+      // Canvas 3: İkili (Siyah-Beyaz) Maske
+      const ctxBin = el.canvasBinary.getContext("2d");
+      const binImg = ctxBin.createImageData(w, h);
+      const bData = binImg.data;
+      for (let i = 0, p = 0; i < total; i++, p += 4) {
+        const v = bin[i] ? 255 : 0;
+        bData[p] = v;
+        bData[p + 1] = v;
+        bData[p + 2] = v;
+        bData[p + 3] = 255;
+      }
+      ctxBin.putImageData(binImg, 0, 0);
+      el.stageBinaryBadge.textContent = `Eşik T = ${T}${el.holeFillCheck.checked ? " · Delik Doldurma" : ""}`;
+
+      // 6. Bağlantılı Bileşen Analizi (8-Komşuluk BFS)
+      const minDust = Math.max(18, Math.round(total * 0.00018));
+      const maxGlare = Math.floor(total * 0.15);
+      let rawComponents = extractConnectedComponents(bin, w, h, minDust, maxGlare);
+
+      // Sağlam Tek Parça Referans Alanı (38. yüzdelik dilim)
+      let refArea = minDust * 3;
+      if (rawComponents.length > 0) {
+        const sortedAreas = rawComponents.map((c) => c.area).sort((a, b) => a - b);
+        const p60 = sortedAreas[Math.min(sortedAreas.length - 1, Math.floor(sortedAreas.length * 0.60))];
+        const validForRef = sortedAreas.filter((a) => a >= p60 * 0.18);
+        if (validForRef.length > 0) {
+          const idx38 = Math.min(validForRef.length - 1, Math.floor(validForRef.length * 0.38));
+          refArea = validForRef[idx38];
+        } else {
+          refArea = sortedAreas[Math.floor(sortedAreas.length / 2)];
+        }
+      }
+
+      const minKeepArea = Math.max(18, Math.round(refArea * 0.25));
+      const filteredComponents = rawComponents.filter((c) => c.area >= minKeepArea);
+
+      // 7. Temaslı Nesne Ayrıştırma (Mesafe Dönüşümü + Watershed / Ana Eksen Yedeği)
+      const finalObjects = [];
+      let splitClusterCount = 0;
+      const doWatershed = el.watershedCheck.checked;
+
+      for (const comp of filteredComponents) {
+        if (doWatershed && comp.area > refArea * 1.55) {
+          const splitParts = separateTouchingBlob(comp, w, refArea);
+          if (splitParts.length >= 2) {
+            splitClusterCount++;
+            for (const part of splitParts) {
+              part.isSplit = true;
+              finalObjects.push(part);
+            }
+            continue;
+          }
+        }
+        comp.isSplit = false;
+        finalObjects.push(comp);
+      }
+
+      // Okuma sırasına göre sırala (yukarıdan aşağı, soldan sağa)
+      const rowStep = Math.max(22, Math.round(h / 18));
+      finalObjects.sort((a, b) => {
+        const ra = Math.floor(a.cy / rowStep);
+        const rb = Math.floor(b.cy / rowStep);
+        if (ra !== rb) return ra - rb;
+        return a.cx - b.cx;
+      });
+
+      // Canvas 4: Sınırlayıcı Kutular ve Numaralı Rozetler
+      const ctxComp = el.canvasComponents.getContext("2d");
+      ctxComp.drawImage(state.loadedImage, 0, 0, w, h);
+
+      const fontSize = Math.max(11, Math.round(w / 54));
+      ctxComp.font = `700 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+      ctxComp.textAlign = "center";
+      ctxComp.textBaseline = "middle";
+
+      finalObjects.forEach((obj, idx) => {
+        const num = idx + 1;
+        const bw = obj.maxX - obj.minX + 1;
+        const bh = obj.maxY - obj.minY + 1;
+
+        // Tekil nesneler yeşil çerçeve + kırmızı rozet; ayrıştırılan temaslı parçalar turuncu çerçeve + amber rozet
+        ctxComp.strokeStyle = obj.isSplit ? "#f59e0b" : "#22c55e";
+        ctxComp.lineWidth = obj.isSplit ? 2.2 : 2;
+        ctxComp.strokeRect(obj.minX, obj.minY, bw, bh);
+
+        const radius = Math.max(9.5, Math.round(fontSize * 0.78));
+        ctxComp.beginPath();
+        ctxComp.arc(obj.cx, obj.cy, radius, 0, Math.PI * 2);
+        ctxComp.fillStyle = obj.isSplit ? "rgba(217, 119, 6, 0.94)" : "rgba(225, 29, 72, 0.92)";
+        ctxComp.fill();
+        ctxComp.lineWidth = 1.5;
+        ctxComp.strokeStyle = "#ffffff";
+        ctxComp.stroke();
+
+        ctxComp.fillStyle = "#ffffff";
+        ctxComp.fillText(String(num), obj.cx, obj.cy + 0.5);
+      });
+
+      const elapsed = Math.round(performance.now() - t0);
+      state.jsCount = finalObjects.length;
+      state.jsTimeMs = elapsed;
+      state.jsThreshold = T;
+      state.jsSplitClusters = splitClusterCount;
+
+      const splitNote = splitClusterCount > 0 ? ` · ${splitClusterCount} temaslı küme ayrıştırıldı` : "";
+      el.stageCompInfo.textContent = `${finalObjects.length} nesne${splitNote} (${elapsed} ms)`;
+      el.statusText.textContent = `Klasik JS sayımı: ${finalObjects.length} adet (${elapsed} ms)`;
+
+      updateDashboard();
+    }
+
+    function buildIntegralImage(src, w, h) {
+      const stride = w + 1;
+      const sat = new Float64Array(stride * (h + 1));
+      for (let y = 0; y < h; y++) {
+        let rowSum = 0;
+        const srcRow = y * w;
+        const curRow = (y + 1) * stride;
+        const prevRow = y * stride;
+        for (let x = 0; x < w; x++) {
+          rowSum += src[srcRow + x];
+          sat[curRow + x + 1] = sat[prevRow + x + 1] + rowSum;
+        }
+      }
+      return sat;
+    }
+
+    function computeOtsuThreshold(arr) {
+      const hist = new Uint32Array(256);
+      const total = arr.length;
+      for (let i = 0; i < total; i++) hist[arr[i]]++;
+
+      let sumAll = 0;
+      for (let i = 0; i < 256; i++) sumAll += i * hist[i];
+
+      let sumB = 0;
+      let wB = 0;
+      let maxVar = -1;
+      let bestT = 30;
+
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        const wF = total - wB;
+        if (wF === 0) break;
+
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sumAll - sumB) / wF;
+        const d = mB - mF;
+        const between = wB * wF * d * d;
+        if (between > maxVar) {
+          maxVar = between;
+          bestT = t;
+        }
+      }
+      return bestT;
+    }
+
+    function removeSaltSpecks(src, w, h) {
+      const dst = new Uint8Array(w * h);
+      for (let y = 1; y < h - 1; y++) {
+        const rP = (y - 1) * w;
+        const rC = y * w;
+        const rN = (y + 1) * w;
+        for (let x = 1; x < w - 1; x++) {
+          if (!src[rC + x]) continue;
+          const n =
+            src[rP + x - 1] + src[rP + x] + src[rP + x + 1] +
+            src[rC + x - 1] + src[rC + x + 1] +
+            src[rN + x - 1] + src[rN + x] + src[rN + x + 1];
+          if (n >= 2) dst[rC + x] = 1;
+        }
+      }
+      return dst;
+    }
+
+    // 5x5 Daire/Elmas yapı elemanı (radius 2, köşe pikselleri hariç 21 piksel)
+    const R2_OFFSETS = [
+      [-1, -2], [0, -2], [1, -2],
+      [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1],
+      [-2, 0],  [-1, 0],  [0, 0],  [1, 0],  [2, 0],
+      [-2, 1],  [-1, 1],  [0, 1],  [1, 1],  [2, 1],
+      [-1, 2],  [0, 2],   [1, 2]
+    ];
+
+    function morphDilateR2(src, w, h) {
+      const dst = new Uint8Array(w * h);
+      for (let y = 2; y < h - 2; y++) {
+        const row = y * w;
+        for (let x = 2; x < w - 2; x++) {
+          if (src[row + x]) {
+            dst[row + x] = 1;
+            continue;
+          }
+          for (let k = 0; k < R2_OFFSETS.length; k++) {
+            const ox = R2_OFFSETS[k][0];
+            const oy = R2_OFFSETS[k][1];
+            if (src[(y + oy) * w + (x + ox)]) {
+              dst[row + x] = 1;
+              break;
+            }
+          }
+        }
+      }
+      return dst;
+    }
+
+    function morphErodeR2(src, w, h) {
+      const dst = new Uint8Array(w * h);
+      for (let y = 2; y < h - 2; y++) {
+        const row = y * w;
+        for (let x = 2; x < w - 2; x++) {
+          if (!src[row + x]) continue;
+          let all = 1;
+          for (let k = 0; k < R2_OFFSETS.length; k++) {
+            const ox = R2_OFFSETS[k][0];
+            const oy = R2_OFFSETS[k][1];
+            if (!src[(y + oy) * w + (x + ox)]) {
+              all = 0;
+              break;
+            }
+          }
+          if (all) dst[row + x] = 1;
+        }
+      }
+      return dst;
+    }
+
+    /**
+     * Kenar piksellerinden başlayan 4-komşuluk BFS ile dış arka planı işaretler.
+     * Ulaşılamayan her siyah piksel kapalı bir deliktir (örn. dik makarna içi) -> 1 yapılır.
+     */
+    function fillEnclosedHoles(bin, w, h) {
+      const total = w * h;
+      const visited = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
+
+      const pushIfBg = (idx) => {
+        if (bin[idx] === 0 && visited[idx] === 0) {
+          visited[idx] = 1;
+          queue[tail++] = idx;
+        }
+      };
+
+      for (let x = 0; x < w; x++) {
+        pushIfBg(x);
+        pushIfBg((h - 1) * w + x);
+      }
+      for (let y = 1; y < h - 1; y++) {
+        pushIfBg(y * w);
+        pushIfBg(y * w + (w - 1));
+      }
+
+      while (head < tail) {
+        const curr = queue[head++];
+        const cy = Math.floor(curr / w);
+        const cx = curr - cy * w;
+
+        if (cx > 0) pushIfBg(curr - 1);
+        if (cx < w - 1) pushIfBg(curr + 1);
+        if (cy > 0) pushIfBg(curr - w);
+        if (cy < h - 1) pushIfBg(curr + w);
+      }
+
+      const out = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        out[i] = (bin[i] === 1 || visited[i] === 0) ? 1 : 0;
+      }
+      return out;
+    }
+
+    function extractConnectedComponents(bin, w, h, minArea, maxArea) {
+      const total = w * h;
+      const visited = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      const comps = [];
+
+      const dx = [-1, 0, 1, -1, 1, -1, 0, 1];
+      const dy = [-1, -1, -1, 0, 0, 1, 1, 1];
+
+      for (let i = 0; i < total; i++) {
+        if (bin[i] === 0 || visited[i] === 1) continue;
+
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = i;
+        visited[i] = 1;
+
+        const pixels = [];
+        let minX = w, maxX = 0, minY = h, maxY = 0;
+        let sumX = 0, sumY = 0;
+
+        while (head < tail) {
+          const curr = queue[head++];
+          const cy = Math.floor(curr / w);
+          const cx = curr - cy * w;
+
+          pixels.push(curr);
+          sumX += cx;
+          sumY += cy;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+
+          for (let k = 0; k < 8; k++) {
+            const nx = cx + dx[k];
+            const ny = cy + dy[k];
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+              const nIdx = ny * w + nx;
+              if (bin[nIdx] === 1 && visited[nIdx] === 0) {
+                visited[nIdx] = 1;
+                queue[tail++] = nIdx;
+              }
+            }
+          }
+        }
+
+        const area = pixels.length;
+        if (area >= minArea && area <= maxArea) {
+          comps.push({
+            area,
+            pixels,
+            minX,
+            minY,
+            maxX,
+            maxY,
+            cx: Math.round(sumX / area),
+            cy: Math.round(sumY / area)
+          });
+        }
+      }
+      return comps;
+    }
+
+    /**
+     * Temaslı Küme Ayrıştırma:
+     * 1. Kümenin dolgulu sınırlayıcı kutusu içinde 2 geçişli Chamfer Mesafe Dönüşümü + 3x3 yumuşatma.
+     * 2. Yerel maksimum tepeleri (NMS ile) bulma.
+     * 3. >= 2 tepe varsa Çoklu Kaynak BFS (Ayrık Watershed) ile pikselleri bölme.
+     * 4. Tek uzun sırt oluştuysa (tepe < 2 ama alan >= 1.65 * refArea):
+     *    2. merkezi momentler ile ana ekseni hesaplayıp k adet eşit aralıklı tohum yerleştirme.
+     */
+    function separateTouchingBlob(blob, imgW, refArea) {
+      const pad = 2;
+      const bw = blob.maxX - blob.minX + 1 + pad * 2;
+      const bh = blob.maxY - blob.minY + 1 + pad * 2;
+      const ox = blob.minX - pad;
+      const oy = blob.minY - pad;
+      const n = bw * bh;
+
+      const mask = new Uint8Array(n);
+      for (let i = 0; i < blob.pixels.length; i++) {
+        const idx = blob.pixels[i];
+        const py = Math.floor(idx / imgW);
+        const px = idx - py * imgW;
+        mask[(py - oy) * bw + (px - ox)] = 1;
+      }
+
+      // 2 geçişli Chamfer Mesafe Dönüşümü (yaklaşık Öklid)
+      const INF = 1e6;
+      const dist = new Float32Array(n);
+      for (let i = 0; i < n; i++) dist[i] = mask[i] ? INF : 0;
+
+      for (let y = 1; y < bh - 1; y++) {
+        const row = y * bw;
+        const prev = (y - 1) * bw;
+        for (let x = 1; x < bw - 1; x++) {
+          if (!mask[row + x]) continue;
+          let d = dist[row + x];
+          d = Math.min(d, dist[row + x - 1] + 1);
+          d = Math.min(d, dist[prev + x] + 1);
+          d = Math.min(d, dist[prev + x - 1] + 1.4142);
+          d = Math.min(d, dist[prev + x + 1] + 1.4142);
+          dist[row + x] = d;
+        }
+      }
+      for (let y = bh - 2; y >= 1; y--) {
+        const row = y * bw;
+        const next = (y + 1) * bw;
+        for (let x = bw - 2; x >= 1; x--) {
+          if (!mask[row + x]) continue;
+          let d = dist[row + x];
+          d = Math.min(d, dist[row + x + 1] + 1);
+          d = Math.min(d, dist[next + x] + 1);
+          d = Math.min(d, dist[next + x + 1] + 1.4142);
+          d = Math.min(d, dist[next + x - 1] + 1.4142);
+          dist[row + x] = d;
+        }
+      }
+
+      // 3x3 ortalama yumuşatma (mikro dalgalanmaları temizler)
+      const smooth = new Float32Array(n);
+      let maxDist = 0;
+      for (let y = 1; y < bh - 1; y++) {
+        const rP = (y - 1) * bw;
+        const rC = y * bw;
+        const rN = (y + 1) * bw;
+        for (let x = 1; x < bw - 1; x++) {
+          if (!mask[rC + x]) continue;
+          const avg = (
+            dist[rP + x - 1] + dist[rP + x] + dist[rP + x + 1] +
+            dist[rC + x - 1] + dist[rC + x] + dist[rC + x + 1] +
+            dist[rN + x - 1] + dist[rN + x] + dist[rN + x + 1]
+          ) / 9;
+          smooth[rC + x] = avg;
+          if (avg > maxDist) maxDist = avg;
+        }
+      }
+
+      // Yerel maksimum tepeleri bul
+      const minPeakH = Math.max(2.2, maxDist * 0.36);
+      const rawPeaks = [];
+      for (let y = 1; y < bh - 1; y++) {
+        const rP = (y - 1) * bw;
+        const rC = y * bw;
+        const rN = (y + 1) * bw;
+        for (let x = 1; x < bw - 1; x++) {
+          const v = smooth[rC + x];
+          if (v < minPeakH) continue;
+          if (
+            v >= smooth[rP + x - 1] && v >= smooth[rP + x] && v >= smooth[rP + x + 1] &&
+            v >= smooth[rC + x - 1] && v >= smooth[rC + x + 1] &&
+            v >= smooth[rN + x - 1] && v >= smooth[rN + x] && v >= smooth[rN + x + 1]
+          ) {
+            rawPeaks.push({ x, y, val: v });
+          }
+        }
+      }
+
+      rawPeaks.sort((a, b) => b.val - a.val);
+
+      const equivDia = 2 * Math.sqrt(refArea / Math.PI);
+      const minSep = Math.max(5, Math.round(0.60 * equivDia));
+      const minSepSq = minSep * minSep;
+      const maxPeaks = Math.max(2, Math.min(12, Math.round(blob.area / refArea) + 1));
+
+      let seeds = [];
+      for (const p of rawPeaks) {
+        let tooClose = false;
+        for (const s of seeds) {
+          const dx = p.x - s.x;
+          const dy = p.y - s.y;
+          if (dx * dx + dy * dy < minSepSq) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          seeds.push({ x: p.x, y: p.y });
+          if (seeds.length >= maxPeaks) break;
+        }
+      }
+
+      // Ana Eksen Yedeği: Tepe < 2 ama alan >= 1.65 * refArea ise
+      if (seeds.length < 2 && blob.area >= refArea * 1.65) {
+        const k = Math.max(2, Math.min(8, Math.round(blob.area / refArea)));
+        const lcx = blob.cx - ox;
+        const lcy = blob.cy - oy;
+
+        let mu20 = 0, mu02 = 0, mu11 = 0;
+        for (let i = 0; i < blob.pixels.length; i++) {
+          const idx = blob.pixels[i];
+          const py = Math.floor(idx / imgW) - oy;
+          const px = (idx % imgW) - ox;
+          const dx = px - lcx;
+          const dy = py - lcy;
+          mu20 += dx * dx;
+          mu02 += dy * dy;
+          mu11 += dx * dy;
+        }
+        const theta = 0.5 * Math.atan2(2 * mu11, mu20 - mu02);
+        const ux = Math.cos(theta);
+        const uy = Math.sin(theta);
+
+        let minProj = Infinity, maxProj = -Infinity;
+        for (let i = 0; i < blob.pixels.length; i++) {
+          const idx = blob.pixels[i];
+          const py = Math.floor(idx / imgW) - oy;
+          const px = (idx % imgW) - ox;
+          const proj = (px - lcx) * ux + (py - lcy) * uy;
+          if (proj < minProj) minProj = proj;
+          if (proj > maxProj) maxProj = proj;
+        }
+
+        seeds = [];
+        for (let j = 0; j < k; j++) {
+          const t = minProj + ((j + 0.5) / k) * (maxProj - minProj);
+          const sx = Math.round(lcx + t * ux);
+          const sy = Math.round(lcy + t * uy);
+          // En yakın maske pikselini bul
+          let bestX = sx, bestY = sy, bestD = Infinity;
+          if (sx >= 0 && sx < bw && sy >= 0 && sy < bh && mask[sy * bw + sx]) {
+            bestX = sx;
+            bestY = sy;
+          } else {
+            for (let i = 0; i < blob.pixels.length; i++) {
+              const idx = blob.pixels[i];
+              const py = Math.floor(idx / imgW) - oy;
+              const px = (idx % imgW) - ox;
+              const d = (px - sx) * (px - sx) + (py - sy) * (py - sy);
+              if (d < bestD) {
+                bestD = d;
+                bestX = px;
+                bestY = py;
+              }
+            }
+          }
+          seeds.push({ x: bestX, y: bestY });
+        }
+      }
+
+      if (seeds.length < 2) return [blob];
+
+      // Çoklu Kaynak BFS (Ayrık Watershed)
+      const labels = new Int16Array(n);
+      const q = new Int32Array(n);
+      let head = 0, tail = 0;
+
+      seeds.forEach((s, idx) => {
+        const pos = s.y * bw + s.x;
+        if (mask[pos] && labels[pos] === 0) {
+          labels[pos] = idx + 1;
+          q[tail++] = pos;
+        }
+      });
+
+      const ndx = [-1, 1, 0, 0];
+      const ndy = [0, 0, -1, 1];
+
+      while (head < tail) {
+        const curr = q[head++];
+        const lbl = labels[curr];
+        const cy = Math.floor(curr / bw);
+        const cx = curr - cy * bw;
+
+        for (let k = 0; k < 4; k++) {
+          const nx = cx + ndx[k];
+          const ny = cy + ndy[k];
+          if (nx >= 0 && nx < bw && ny >= 0 && ny < bh) {
+            const nPos = ny * bw + nx;
+            if (mask[nPos] === 1 && labels[nPos] === 0) {
+              labels[nPos] = lbl;
+              q[tail++] = nPos;
+            }
+          }
+        }
+      }
+
+      // Etiketlere göre alt parçaları topla
+      const buckets = Array.from({ length: seeds.length }, () => ({
+        area: 0,
+        minX: Infinity,
+        minY: Infinity,
+        maxX: -Infinity,
+        maxY: -Infinity,
+        sumX: 0,
+        sumY: 0
+      }));
+
+      for (let y = 0; y < bh; y++) {
+        const row = y * bw;
+        for (let x = 0; x < bw; x++) {
+          const lbl = labels[row + x];
+          if (lbl > 0) {
+            const b = buckets[lbl - 1];
+            const gx = x + ox;
+            const gy = y + oy;
+            b.area++;
+            b.sumX += gx;
+            b.sumY += gy;
+            if (gx < b.minX) b.minX = gx;
+            if (gx > b.maxX) b.maxX = gx;
+            if (gy < b.minY) b.minY = gy;
+            if (gy > b.maxY) b.maxY = gy;
+          }
+        }
+      }
+
+      const validParts = buckets
+        .filter((b) => b.area >= Math.max(15, refArea * 0.20))
+        .map((b) => ({
+          area: b.area,
+          minX: b.minX,
+          minY: b.minY,
+          maxX: b.maxX,
+          maxY: b.maxY,
+          cx: Math.round(b.sumX / b.area),
+          cy: Math.round(b.sumY / b.area)
+        }));
+
+      return validParts.length >= 2 ? validParts : [blob];
+    }
+
+    /* ==========================================================================
+       GEMINI API ENTEGRASYONU (OTOMATİK MODEL KEŞFİ + AKILLI YEDEKLEME)
+       ========================================================================== */
+    function scoreModelPriority(id) {
+      const s = id.toLowerCase();
+      let score = 0;
+      if (s.includes("flash")) score += 500;
+      else if (s.includes("pro")) score += 300;
+
+      if (s.includes("3.5") || s.includes("3.1") || s.includes("3.0") || s.includes("gemini-3")) score += 140;
+      else if (s.includes("2.5")) score += 120;
+      else if (s.includes("2.0")) score += 90;
+      else if (s.includes("latest")) score += 80;
+      else if (s.includes("1.5")) score += 50;
+
+      if (s.includes("lite")) score -= 20;
+      if (s.includes("preview")) score -= 5;
+      if (s.includes("exp") || s.includes("thinking")) score -= 60;
+      return score;
+    }
+
+    async function discoverModelsForKey(apiKey, forceRefresh = false) {
+      if (!forceRefresh && discoveredModelsCache.has(apiKey)) {
+        return discoveredModelsCache.get(apiKey);
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("API_KEY_INVALID");
+        }
+        return [];
+      }
+
+      const data = await res.json();
+      const models = Array.isArray(data.models) ? data.models : [];
+      const excludeTerms = [
+        "embedding", "imagen", "veo", "tts", "audio", "aqa",
+        "robotics", "computer-use", "deep-research", "lyria", "gemma"
+      ];
+
+      const filtered = models
+        .filter((m) => {
+          const methods = m.supportedGenerationMethods || [];
+          const name = (m.name || "").toLowerCase();
+          if (!methods.includes("generateContent")) return false;
+          if (!name.includes("gemini")) return false;
+          if (excludeTerms.some((term) => name.includes(term))) return false;
+          return true;
+        })
+        .map((m) => m.name.replace(/^models\//, ""))
+        .sort((a, b) => scoreModelPriority(b) - scoreModelPriority(a));
+
+      discoveredModelsCache.set(apiKey, filtered);
+      populateModelDropdown(filtered);
+      return filtered;
+    }
+
+    function populateModelDropdown(discoveredList) {
+      const currentVal = el.modelSelect.value;
+      const unique = [];
+      const addUniq = (id) => {
+        if (id && !unique.includes(id)) unique.push(id);
+      };
+
+      discoveredList.forEach(addUniq);
+      FALLBACK_MODELS.forEach(addUniq);
+
+      el.modelSelect.innerHTML = `<option value="auto">Otomatik (Çalışan En İyi Modeli Bul)</option>`;
+      unique.forEach((id) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = discoveredList.includes(id) ? `${id} (Erişilebilir)` : id;
+        el.modelSelect.appendChild(opt);
+      });
+
+      if (currentVal === "auto" || unique.includes(currentVal)) {
+        el.modelSelect.value = currentVal;
+      } else {
+        el.modelSelect.value = "auto";
+      }
+
+      if (discoveredList.length > 0) {
+        el.modelDiscoverHint.textContent = `Anahtarınızla erişilebilen ${discoveredList.length} Gemini modeli bulundu.`;
+      }
+    }
+
+    function getResizedBase64Jpeg() {
+      const img = state.loadedImage;
+      const scale = Math.min(1, MAX_API_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const off = document.createElement("canvas");
+      off.width = w;
+      off.height = h;
+      off.getContext("2d").drawImage(img, 0, 0, w, h);
+      return off.toDataURL("image/jpeg", 0.85).replace(/^data:image\/jpeg;base64,/, "");
+    }
+
+    function parseJsonFromText(rawText) {
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (_) {
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (match) return JSON.parse(match[0]);
+        throw new Error("Model yanıtı geçerli JSON içermiyor.");
+      }
+    }
+
+    async function callSingleGeminiModel(apiKey, modelId, base64Data, useJsonMime = true) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const prompt =
+        "Bu fotoğraftaki tüm küçük nesneleri (makarna parçaları / dağınık parçalar) çok dikkatli şekilde tek tek say. " +
+        "Yatay duran parçaları da, dik duran içi boş/halka şeklindeki parçaları da eksiksiz say. " +
+        "Birbirine temas eden veya gölgede kalan parçaları dikkatlice ayırarak her birini ayrı ayrı say. " +
+        "Yanıtı YALNIZCA geçerli bir JSON nesnesi olarak döndür: " +
+        '{"count": <tamsayı>, "confidence": <0-100 arası tamsayı>, "note": "<1-2 cümlelik kısa Türkçe teknik gözlem>"}';
+
+      const payload = {
+        contents: [
+          {
+            parts: [
+              { inline_data: { mime_type: "image/jpeg", data: base64Data } },
+              { text: prompt }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.1
+        }
+      };
+
+      if (useJsonMime) {
+        payload.generationConfig.responseMimeType = "application/json";
+      }
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        let errMsg = "";
+        try {
+          const j = await res.json();
+          errMsg = j?.error?.message || "";
+        } catch (_) {}
+        return { ok: false, status: res.status, errMsg };
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        return { ok: false, status: 500, errMsg: "Boş model yanıtı." };
+      }
+
+      const parsed = parseJsonFromText(rawText);
+      const count = Number(parsed.count);
+      const conf = Number(parsed.confidence);
+      const note = typeof parsed.note === "string" ? parsed.note.trim() : "Gözlem notu belirtilmedi.";
+
+      if (!Number.isFinite(count) || count < 0) {
+        return { ok: false, status: 500, errMsg: "Geçersiz sayı değeri." };
+      }
+
+      return {
+        ok: true,
+        count: Math.round(count),
+        confidence: Number.isFinite(conf) ? Math.min(100, Math.max(0, Math.round(conf))) : null,
+        note
+      };
+    }
+
+    async function runGeminiSecondOpinion() {
+      const apiKey = el.apiKeyInput.value.trim();
+      if (!apiKey) {
+        state.geminiSkipped = true;
+        el.geminiBanner.classList.add("is-error");
+        el.geminiBannerMeta.textContent = "API Anahtarı Girilmedi";
+        el.geminiBannerText.textContent = "Klasik JS sayımı tamamlandı. Gemini API ikinci görüşü için yukarıdaki kutuya API anahtarınızı yapıştırın.";
+        updateDashboard();
+        showToast("API anahtarı girilmedi; yalnızca klasik JS sonucu gösterildi.", "error");
+        return;
+      }
+
+      state.geminiSkipped = false;
+      el.btnAnalyzeBoth.disabled = true;
+      el.btnAnalyzeJs.disabled = true;
+      el.geminiBanner.classList.remove("is-error");
+      el.geminiBannerMeta.textContent = "Model aranıyor...";
+      el.geminiBannerText.textContent = "Anahtarınız için çalışan en uygun Gemini modeli belirleniyor ve görüntü analiz ediliyor...";
+      el.statusText.textContent = "Gemini API analiz ediyor...";
+
+      const t0 = performance.now();
+
+      try {
+        const selected = el.modelSelect.value;
+        let discovered = [];
+        try {
+          discovered = await discoverModelsForKey(apiKey, false);
+        } catch (err) {
+          if (err.message === "API_KEY_INVALID") {
+            throw new Error("Geçersiz Gemini API anahtarı (401/403). Lütfen anahtarınızı kontrol edin.");
+          }
+        }
+
+        // Aday model kuyruğu oluştur (tekrarsız)
+        const queue = [];
+        const addQ = (m) => {
+          if (m && m !== "auto" && !queue.includes(m)) queue.push(m);
+        };
+        if (selected !== "auto") addQ(selected);
+        discovered.forEach(addQ);
+        FALLBACK_MODELS.forEach(addQ);
+
+        const base64Data = getResizedBase64Jpeg();
+        let lastError = "Hiçbir Gemini modelinden yanıt alınamadı.";
+
+        for (const modelId of queue) {
+          el.statusText.textContent = `Gemini API deneniyor: ${modelId}...`;
+          let attempt = await callSingleGeminiModel(apiKey, modelId, base64Data, true);
+
+          // Eğer model responseMimeType'ı 400 ile reddederse aynı modeli düz metin olarak tekrar dene
+          if (!attempt.ok && attempt.status === 400 && /response.?mime|json/i.test(attempt.errMsg)) {
+            attempt = await callSingleGeminiModel(apiKey, modelId, base64Data, false);
+          }
+
+          if (attempt.ok) {
+            const elapsed = Math.round(performance.now() - t0);
+            state.geminiCount = attempt.count;
+            state.geminiConfidence = attempt.confidence;
+            state.geminiNote = attempt.note;
+            state.geminiTimeMs = elapsed;
+            state.geminiModelUsed = modelId;
+
+            el.geminiBanner.classList.remove("is-error");
+            el.geminiBannerMeta.textContent = `${modelId} · ${elapsed} ms`;
+            el.geminiBannerText.textContent = attempt.note;
+            el.statusText.textContent = `Analiz tamamlandı · JS: ${state.jsCount}, Gemini: ${state.geminiCount} (${modelId})`;
+
+            updateDashboard();
+            showToast(`Gemini API (${modelId}) sayımı: ${state.geminiCount} adet.`, "success");
+            return;
+          }
+
+          // Yetki hatası varsa hemen dur
+          if (attempt.status === 401 || attempt.status === 403 || /API_KEY_INVALID/i.test(attempt.errMsg)) {
+            throw new Error("Geçersiz Gemini API anahtarı veya yetki hatası (401/403).");
+          }
+
+          // 404, 400 (model desteklenmiyor) veya 429 (kota) ise sıradaki modele geç
+          lastError = `${modelId} yanıt vermedi (HTTP ${attempt.status}${attempt.errMsg ? ": " + attempt.errMsg : ""})`;
+        }
+
+        throw new Error(`Denemeler başarısız oldu. Son hata: ${lastError}`);
+      } catch (err) {
+        el.geminiBanner.classList.add("is-error");
+        el.geminiBannerMeta.textContent = "Hata";
+        el.geminiBannerText.textContent = err?.message || "Gemini API isteği sırasında hata oluştu.";
+        el.statusText.textContent = "Gemini API hatası oluştu.";
+        updateDashboard();
+        showToast("Gemini API isteği başarısız oldu.", "error");
+      } finally {
+        el.btnAnalyzeBoth.disabled = false;
+        el.btnAnalyzeJs.disabled = false;
+      }
+    }
+
+    /* ==========================================================================
+       SONUÇ PANELİNİ GÜNCELLEME
+       ========================================================================== */
+    function updateDashboard() {
+      const expected = getExpected();
+      const tol = getTolerance();
+
+      el.kpiExpectedVal.textContent = expected;
+      el.kpiToleranceText.textContent = `Tolerans: ±${tol}`;
+
+      // Klasik JS Kartı
+      if (state.jsCount !== null) {
+        const jsOk = Math.abs(state.jsCount - expected) <= tol;
+        el.kpiJsVal.textContent = state.jsCount;
+        el.kpiJsBadge.textContent = jsOk ? "OK" : "NOK";
+        el.kpiJsBadge.className = `pill ${jsOk ? "ok" : "nok"}`;
+        el.kpiJsDiff.textContent = `Fark: ${formatSignedDiff(state.jsCount, expected)}`;
+        el.kpiJsTime.textContent = `Süre: ${state.jsTimeMs} ms`;
+      } else {
+        el.kpiJsVal.textContent = "—";
+        el.kpiJsBadge.textContent = "—";
+        el.kpiJsBadge.className = "pill";
+        el.kpiJsDiff.textContent = "Fark: —";
+        el.kpiJsTime.textContent = "Süre: —";
+      }
+
+      // Gemini API Kartı
+      if (state.geminiCount !== null) {
+        const gemOk = Math.abs(state.geminiCount - expected) <= tol;
+        const confTxt = state.geminiConfidence !== null ? `%${state.geminiConfidence}` : "—";
+        el.kpiGemVal.textContent = state.geminiCount;
+        el.kpiGemBadge.textContent = gemOk ? "OK" : "NOK";
+        el.kpiGemBadge.className = `pill ${gemOk ? "ok" : "nok"}`;
+        el.kpiGemModelTag.style.display = "inline-block";
+        el.kpiGemModelTag.textContent = state.geminiModelUsed || "—";
+        el.kpiGemDiff.textContent = `Fark: ${formatSignedDiff(state.geminiCount, expected)}`;
+        el.kpiGemMeta.textContent = `Güven: ${confTxt} · ${state.geminiTimeMs} ms`;
+      } else {
+        el.kpiGemVal.textContent = "—";
+        el.kpiGemBadge.textContent = state.geminiSkipped ? "Atlandı" : "Bekleniyor";
+        el.kpiGemBadge.className = "pill";
+        el.kpiGemModelTag.style.display = "none";
+        el.kpiGemDiff.textContent = "Fark: —";
+        el.kpiGemMeta.textContent = "Güven: — · Süre: —";
+      }
+
+      // İki Yöntem Karşılaştırması
+      if (state.jsCount !== null && state.geminiCount !== null) {
+        const diffAbs = Math.abs(state.jsCount - state.geminiCount);
+        el.kpiCmpVal.textContent = diffAbs;
+        if (diffAbs === 0) {
+          el.kpiCmpBadge.textContent = "Uyumlu";
+          el.kpiCmpBadge.className = "pill ok";
+        } else {
+          el.kpiCmpBadge.textContent = "Fark Mevcut";
+          el.kpiCmpBadge.className = "pill warn";
+        }
+      } else {
+        el.kpiCmpVal.textContent = "—";
+        el.kpiCmpBadge.textContent = "—";
+        el.kpiCmpBadge.className = "pill";
+      }
+    }
+
+    /* ==========================================================================
+       DOĞRULUK TABLOSU (LOCALSTORAGE + CSV + KOPYALA)
+       ========================================================================== */
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.records = parsed;
+        }
+      } catch (_) {
+        state.records = [];
+      }
+      renderTable();
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+      } catch (_) {}
+    }
+
+    function addRecord() {
+      if (!state.imageLoaded || (state.jsCount === null && state.geminiCount === null)) {
+        showToast("Önce bir fotoğraf yükleyip analiz etmelisiniz.", "error");
+        return;
+      }
+
+      const trueCount = parseInt(el.trueCountInput.value, 10);
+      if (!Number.isFinite(trueCount) || trueCount < 0) {
+        showToast("Geçerli bir Gerçek Adet değeri girin.", "error");
+        return;
+      }
+
+      const expected = getExpected();
+      const tol = getTolerance();
+      const jsDecision = state.jsCount !== null ? (Math.abs(state.jsCount - expected) <= tol ? "OK" : "NOK") : "—";
+      const gemDecision = state.geminiCount !== null ? (Math.abs(state.geminiCount - expected) <= tol ? "OK" : "NOK") : "—";
+
+      state.records.push({
+        id: Date.now(),
+        fileName: state.fileName || "foto.jpg",
+        expected,
+        trueCount,
+        jsCount: state.jsCount,
+        jsDecision,
+        geminiCount: state.geminiCount,
+        gemDecision
+      });
+
+      saveRecords();
+      renderTable();
+      showToast(`"${state.fileName}" doğruluk tablosuna eklendi.`, "success");
+    }
+
+    function deleteRecord(id) {
+      state.records = state.records.filter((r) => r.id !== id);
+      saveRecords();
+      renderTable();
+    }
+
+    function renderTable() {
+      const rows = state.records;
+      const doneBadge = rows.length >= 10 ? `<span class="pill ok">Tamam</span>` : "";
+      el.sumTotal.innerHTML = `${rows.length} / 10 ${doneBadge}`;
+
+      let jsN = 0, jsExact = 0, jsErrSum = 0;
+      let gemN = 0, gemExact = 0, gemErrSum = 0;
+
+      rows.forEach((r) => {
+        if (r.jsCount !== null && r.jsCount !== undefined) {
+          jsN++;
+          const e = Math.abs(r.jsCount - r.trueCount);
+          jsErrSum += e;
+          if (e === 0) jsExact++;
+        }
+        if (r.geminiCount !== null && r.geminiCount !== undefined) {
+          gemN++;
+          const e = Math.abs(r.geminiCount - r.trueCount);
+          gemErrSum += e;
+          if (e === 0) gemExact++;
+        }
+      });
+
+      el.sumJsAcc.textContent = jsN > 0 ? `%${((jsExact / jsN) * 100).toFixed(1)}` : "—";
+      el.sumJsMae.textContent = jsN > 0 ? (jsErrSum / jsN).toFixed(2) : "—";
+      el.sumGemAcc.textContent = gemN > 0 ? `%${((gemExact / gemN) * 100).toFixed(1)}` : "—";
+      el.sumGemMae.textContent = gemN > 0 ? (gemErrSum / gemN).toFixed(2) : "—";
+
+      if (rows.length === 0) {
+        el.tableBody.innerHTML =
+          '<tr class="empty-row"><td colspan="10">Henüz kayıtlı test yok. Fotoğrafı analiz edip "+ Bu Testi Tabloya Ekle" butonuna tıklayın.</td></tr>';
+        return;
+      }
+
+      el.tableBody.innerHTML = rows
+        .map((r, i) => {
+          const jsCls = r.jsDecision === "OK" ? "ok" : r.jsDecision === "NOK" ? "nok" : "";
+          const gemCls = r.gemDecision === "OK" ? "ok" : r.gemDecision === "NOK" ? "nok" : "";
+          const diffAi = (r.jsCount !== null && r.geminiCount !== null) ? Math.abs(r.jsCount - r.geminiCount) : "—";
+          return `
+            <tr>
+              <td class="mono">${i + 1}</td>
+              <td>${escapeHtml(r.fileName)}</td>
+              <td class="mono">${r.expected}</td>
+              <td class="mono">${r.trueCount}</td>
+              <td class="mono">${r.jsCount !== null ? r.jsCount : "—"}</td>
+              <td><span class="pill ${jsCls}">${r.jsDecision}</span></td>
+              <td class="mono">${r.geminiCount !== null ? r.geminiCount : "—"}</td>
+              <td><span class="pill ${gemCls}">${r.gemDecision}</span></td>
+              <td class="mono">${diffAi}</td>
+              <td><button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteRecord(${r.id})">Sil</button></td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function exportCsv() {
+      if (state.records.length === 0) {
+        showToast("Dışa aktarılacak test kaydı yok.", "error");
+        return;
+      }
+
+      const headers = ["#", "Dosya Adı", "Beklenen", "Gerçek", "JS Sayım", "JS Karar", "Gemini Sayım", "Gemini Karar", "|JS-AI|"];
+      const lines = [headers.join(";")];
+
+      state.records.forEach((r, i) => {
+        const diffAi = (r.jsCount !== null && r.geminiCount !== null) ? Math.abs(r.jsCount - r.geminiCount) : "";
+        lines.push([
+          i + 1,
+          `"${String(r.fileName).replace(/"/g, '""')}"`,
+          r.expected,
+          r.trueCount,
+          r.jsCount !== null ? r.jsCount : "",
+          r.jsDecision,
+          r.geminiCount !== null ? r.geminiCount : "",
+          r.gemDecision,
+          diffAi
+        ].join(";"));
+      });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "senaryo_b_dogruluk_tablosu.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("CSV dosyası indirildi.", "success");
+    }
+
+    function copyTableForReport() {
+      if (state.records.length === 0) {
+        showToast("Kopyalanacak test kaydı yok.", "error");
+        return;
+      }
+
+      const headers = ["#", "Dosya Adı", "Beklenen", "Gerçek", "JS Sayım", "JS Karar", "Gemini Sayım", "Gemini Karar", "|JS-AI|"];
+      const lines = [headers.join("\t")];
+      state.records.forEach((r, i) => {
+        const diffAi = (r.jsCount !== null && r.geminiCount !== null) ? Math.abs(r.jsCount - r.geminiCount) : "-";
+        lines.push([
+          i + 1,
+          r.fileName,
+          r.expected,
+          r.trueCount,
+          r.jsCount !== null ? r.jsCount : "-",
+          r.jsDecision,
+          r.geminiCount !== null ? r.geminiCount : "-",
+          r.gemDecision,
+          diffAi
+        ].join("\t"));
+      });
+
+      const text = lines.join("\n");
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Tablo panoya kopyalandı; Word veya Google Docs'a doğrudan yapıştırabilirsiniz.", "success");
+      } catch (_) {
+        showToast("Kopyalama başarısız oldu; CSV İndir butonunu kullanabilirsiniz.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ==========================================================================
+       OLAY DİNLEYİCİLERİ
+       ========================================================================== */
+    el.dropZone.addEventListener("click", () => el.fileInput.click());
+    el.dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        el.fileInput.click();
+      }
+    });
+    el.fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+    });
+    el.dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      el.dropZone.classList.add("dragover");
+    });
+    el.dropZone.addEventListener("dragleave", () => el.dropZone.classList.remove("dragover"));
+    el.dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      el.dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    el.toggleEyeBtn.addEventListener("click", () => {
+      const hidden = el.apiKeyInput.type === "password";
+      el.apiKeyInput.type = hidden ? "text" : "password";
+      el.toggleEyeBtn.textContent = hidden ? "🙈" : "👁️";
+    });
+
+    el.expectedCount.addEventListener("input", updateDashboard);
+    el.toleranceSelect.addEventListener("change", updateDashboard);
+
+    el.sensitivitySlider.addEventListener("input", () => {
+      const v = parseInt(el.sensitivitySlider.value, 10);
+      el.sensitivityVal.textContent = v > 0 ? `+${v}` : String(v);
+      if (state.imageLoaded) runClassicalPipeline();
+    });
+
+    [el.contrastMode, el.holeFillCheck, el.watershedCheck].forEach((ctrl) => {
+      ctrl.addEventListener("change", () => {
+        if (state.imageLoaded) runClassicalPipeline();
+      });
+    });
+
+    el.btnRefreshModels.addEventListener("click", async () => {
+      const key = el.apiKeyInput.value.trim();
+      if (!key) {
+        showToast("Modelleri listelemek için önce API anahtarınızı girin.", "error");
+        return;
+      }
+      el.btnRefreshModels.disabled = true;
+      el.btnRefreshModels.textContent = "Yükleniyor...";
+      try {
+        const list = await discoverModelsForKey(key, true);
+        if (list.length > 0) {
+          showToast(`${list.length} erişilebilir Gemini modeli güncellendi.`, "success");
+        } else {
+          showToast("Erişilebilir model listesi alınamadı; yedek liste kullanılacak.", "error");
+        }
+      } catch (err) {
+        showToast("Geçersiz API anahtarı (401/403).", "error");
+      } finally {
+        el.btnRefreshModels.disabled = false;
+        el.btnRefreshModels.textContent = "Modelleri Yenile";
+      }
+    });
+
+    el.btnAnalyzeJs.addEventListener("click", () => {
+      if (!state.imageLoaded) {
+        showToast("Önce bir fotoğraf yüklemelisiniz.", "error");
+        return;
+      }
+      state.geminiSkipped = true;
+      runClassicalPipeline();
+    });
+
+    el.btnAnalyzeBoth.addEventListener("click", async () => {
+      if (!state.imageLoaded) {
+        showToast("Önce bir fotoğraf yüklemelisiniz.", "error");
+        return;
+      }
+      runClassicalPipeline();
+      await runGeminiSecondOpinion();
+    });
+
+    el.btnAddRecord.addEventListener("click", addRecord);
+    el.btnExportCsv.addEventListener("click", exportCsv);
+    el.btnCopyTable.addEventListener("click", copyTableForReport);
+
+    el.btnClearAsk.addEventListener("click", () => {
+      if (state.records.length > 0) el.confirmBar.classList.add("active");
+    });
+    el.btnClearCancel.addEventListener("click", () => el.confirmBar.classList.remove("active"));
+    el.btnClearConfirm.addEventListener("click", () => {
+      state.records = [];
+      saveRecords();
+      renderTable();
+      el.confirmBar.classList.remove("active");
+      showToast("Doğruluk tablosu temizlendi.");
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadRecords();
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
